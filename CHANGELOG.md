@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/direnv-contrib/direnv-op/compare/v0.3.1...v0.4.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* use_op_item takes an item reference, op://vault/item, instead of vault/item, and an item without a vault is no longer searched in every vault. A failed read no longer leaves the variables from earlier arguments in the same call set.
+
+### Features
+
+* batch secret reads into one op call and take op:// item references ([25fc100](https://github.com/direnv-contrib/direnv-op/commit/25fc10095b9e4322b532ac55065de85c9c142173))
+
 ## [0.3.1](https://github.com/direnv-contrib/direnv-op/compare/v0.3.0...v0.3.1) (2026-11-09)
 
 
