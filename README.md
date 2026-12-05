@@ -93,8 +93,17 @@ Call the helpers from a `.envrc` with direnv's `use`. Each helper is a function 
 use op_secret op://app/db/password            # exports PASSWORD
 use op_secret DB_PASS=op://app/db/password    # the same secret, with an explicit name
 
-use op_item app/db                            # every field of the item, one variable each
-use op_item DB=app/db                         # the same, with a DB_ prefix
+use op_item op://app/db                       # every field of the item, one variable each
+use op_item DB=op://app/db                    # the same, with a DB_ prefix
+```
+
+Pass several references to one call rather than calling a helper once per reference. One call to `use op_secret` reads all its references with a single `op run`, and one call to `use op_item` reads all its items at the same time, so a call takes about as long as one read. Put each reference on its own line with `\`:
+
+```bash
+use op_secret \
+  DB_PASS=op://app/db/password \
+  op://app/cloud/API_TOKEN \
+  OTP="op://app/db/one-time password?attribute=otp"
 ```
 
 ### use op_secret
@@ -112,15 +121,16 @@ The default name is the last path segment, uppercased, and characters outside `A
 
 A multi-line value, such as a private key, keeps its inner newlines. A trailing newline is not part of the value, so add one back when you write a key to a file. A file attached to an item is read by its file name, `op://app/signing-key/key.pem`, and its default name is `KEY_PEM`.
 
+Two references in one call that get the same name are an error, so use `NAME=` to tell them apart.
+
 ### use op_item
 
-Runs `op item get --format json --reveal` and exports every field that has a label and a value.
+Takes an item reference, `op://vault/item`: a secret reference without the field. Runs `op item get --format json --reveal` and exports every field that has a label and a value.
 
 | Argument | Result |
 |----------|--------|
-| `app/db` | One variable per field, named after its label, uppercased |
-| `DB=app/db` | The same, with `DB_` in front of every name |
-| `db` | An item name or id without a vault, searched in every vault |
+| `op://app/db` | One variable per field, named after its label, uppercased |
+| `DB=op://app/db` | The same, with `DB_` in front of every name |
 
 Fields without a label or a value are skipped. When two fields share a label, the later one wins, so use a prefix when you load several items.
 
@@ -129,11 +139,11 @@ Fields without a label or a value are skipped. When two fields share a label, th
 The helpers use whatever the `op` CLI is signed in with:
 
 - **Desktop app integration:** if the 1Password app is locked, `op` asks you to unlock it when you enter the directory.
-- **Service account:** set `OP_SERVICE_ACCOUNT_TOKEN` in your environment, for example in CI. Service accounts need the vault in the reference, so `use op_item` should be called with `vault/item`.
+- **Service account:** set `OP_SERVICE_ACCOUNT_TOKEN` in your environment, for example in CI.
 
 ## Behavior
 
-- A failed read, a malformed reference, or a name that is not a valid variable name stops the call and returns status 1 with an error message. Variables exported by earlier arguments in the same call stay set.
+- A failed read, a malformed reference, or a name that is not a valid variable name stops the call and returns status 1 with an error message. A call loads everything or nothing: when one read fails, no variable from that call is exported, and the error from `op` above the message names the reference that failed.
 - Values are exported into the environment of that directory. Anything that runs there can read them, and direnv's `.envrc` trust model applies, so review a `.envrc` before you run `direnv allow`.
 - A `.envrc` that uses these functions contains references and item names only, never the values, so it is safe to commit.
 
